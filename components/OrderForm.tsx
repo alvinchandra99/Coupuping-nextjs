@@ -2,19 +2,21 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import Image from 'next/image'
-import { Product, OrderData, ValidationResult } from '@/types'
+import { Product, OrderData, ValidationResult, RobuxUnitConversionsResponse, RobuxUnitConversion } from '@/types'
 import ProductSelection from './OrderForm/ProductSelection'
 import AccountData from './OrderForm/AccountData'
 import OrderConfirmation from './OrderForm/OrderConfirmation'
 import PaymentStep from './OrderForm/PaymentStep'
 import { validateAllFields } from '@/utils/validation'
-import { products } from '@/data/products'
+import { products as fallbackProducts } from '@/data/products'
 
 interface OrderFormProps {
   openModal: (title: string, content: string) => void
 }
 
 export default function OrderForm({ openModal }: OrderFormProps) {
+  const [products, setProducts] = useState<Product[]>(fallbackProducts)
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true)
   const [orderData, setOrderData] = useState<OrderData>({
     product: null,
     username: '',
@@ -47,6 +49,58 @@ export default function OrderForm({ openModal }: OrderFormProps) {
   const updateOrderData = useCallback((updates: Partial<OrderData>) => {
     setOrderData(prev => ({ ...prev, ...updates }))
   }, [])
+
+  const transformRobuxUnitsToProducts = (unitConversions: RobuxUnitConversion[]): Product[] => {
+    return unitConversions.map((unit, index) => {
+      const extractNumber = (unitName: string) => {
+        const match = unitName.match(/(\d[\d.,]*)/);
+        return match ? match[1].replace(/[.,]/g, '') : '0';
+      };
+
+      const product: Product = {
+        id: unit.unit_id.toString(),
+        name: unit.unit_name,
+        amount: extractNumber(unit.unit_name),
+        price: unit.sell_price_per_unit_format,
+      };
+
+      // Add badges for specific products
+      if (unit.unit_name.includes('Premium')) {
+        product.badge = {
+          text: 'Premium',
+          color: 'bg-purple-500',
+        };
+      } else if (unit.unit_name === '500 Robux') {
+        product.badge = {
+          text: 'Best Seller!',
+          color: 'bg-yellow-400',
+        };
+      }
+
+      return product;
+    });
+  };
+
+  const fetchProducts = async () => {
+    try {
+      setIsLoadingProducts(true);
+      const response = await fetch('/api/robux-units');
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch products');
+      }
+
+      const data: RobuxUnitConversionsResponse = await response.json();
+      const transformedProducts = transformRobuxUnitsToProducts(data.unit_conversions);
+      setProducts(transformedProducts);
+    } catch (error) {
+      console.error('Error fetching products:', error);
+      // Keep fallback products if API fails
+      setProducts(fallbackProducts);
+    } finally {
+      setIsLoadingProducts(false);
+    }
+  };
 
   const handleConfirmOrder = async () => {
     const validationResult = validateAllFields(orderData)
@@ -108,8 +162,15 @@ export default function OrderForm({ openModal }: OrderFormProps) {
       const data = await response.json()
 
       if (data.success) {
-        alert(`Pesanan berhasil dikonfirmasi!\nID Pesanan: ${data.orderId}\n\nSilakan lanjutkan ke pembayaran.`)
-        setShowPayment(true)
+        // Check if payment URL is available and redirect
+        if (data.data?.paymentUrl) {
+          alert(`Pesanan berhasil dikonfirmasi!\nID Pesanan: ${data.orderId}\n\nAnda akan diarahkan ke halaman pembayaran.`)
+          // Redirect to payment URL
+          window.location.href = data.data.paymentUrl
+        } else {
+          alert(`Pesanan berhasil dikonfirmasi!\nID Pesanan: ${data.orderId}\n\nSilakan lanjutkan ke pembayaran.`)
+          setShowPayment(true)
+        }
       } else {
         throw new Error(data.message || 'Gagal mengkonfirmasi pesanan')
       }
@@ -118,6 +179,10 @@ export default function OrderForm({ openModal }: OrderFormProps) {
       alert('Terjadi kesalahan saat mengkonfirmasi pesanan. Silakan coba lagi.')
     }
   }
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
 
   useEffect(() => {
     const validationResult = validateAllFields(orderData)
@@ -239,6 +304,7 @@ export default function OrderForm({ openModal }: OrderFormProps) {
                 products={products}
                 selectedProduct={orderData.product}
                 onSelectProduct={(product) => updateOrderData({ product })}
+                isLoading={isLoadingProducts}
               />
               
               <AccountData 
