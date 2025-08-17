@@ -1,26 +1,147 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg-primary: #F5F1EA;
+    --text-primary: #5D4037;
+    --accent-primary: #8A9A87;
+    --accent-secondary: #F8C4B4;
+    --accent-tertiary: #FFDAB9;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-lato), sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6, .font-heading {
+    font-family: var(--font-baloo2), cursive;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .selected-card {
+    @apply border-accent-primary shadow-lg scale-[1.03];
+    box-shadow: 0 0 15px rgba(138, 154, 135, 0.5);
+  }
+
+  .product-card {
+    @apply border-2 border-gray-200 p-3 sm:p-4 rounded-lg text-center cursor-pointer transition-all duration-200 relative min-h-[60px] flex flex-col justify-center;
+  }
+
+  .product-card:hover {
+    @apply transform scale-105;
+  }
+
+  .notification-card {
+    @apply border-2 border-gray-200 p-3 rounded-lg text-center cursor-pointer transition-all duration-200;
+  }
+
+  .notification-card:hover {
+    @apply transform scale-105;
+  }
+
+  .highlight-section {
+    @apply border-2 border-accent-primary rounded-lg p-4 my-4;
+    background-color: rgba(138, 154, 135, 0.05);
+  }
+
+  .highlight-section h4 {
+    @apply text-accent-primary font-bold mb-3 border-b border-accent-primary pb-2;
+  }
+
+  .highlight-important {
+    @apply border-2 border-accent-secondary rounded-lg p-4 my-4;
+    background-color: rgba(248, 196, 180, 0.1);
+  }
+
+  .highlight-important h4 {
+    @apply text-text-primary font-bold mb-3;
+  }
+
+  .highlight-warning {
+    @apply border-2 border-amber-500 rounded-lg p-4 my-4;
+    background-color: rgba(245, 158, 11, 0.05);
+  }
+
+  .highlight-warning h4 {
+    @apply text-amber-500 font-bold mb-3;
+  }
+
+  .mobile-spacing {
+    @apply px-4 sm:px-6;
+  }
+
+  .mobile-button {
+    @apply min-h-[48px] px-6 py-3 text-base;
+  }
+
+  .mobile-nav-item {
+    @apply py-3 text-lg;
+  }
+
+  .testimonial-mobile {
+    @apply p-4;
+  }
+
+  .hero-title {
+    @apply text-3xl sm:text-4xl md:text-5xl leading-tight;
+  }
+}
+
+@layer utilities {
+  /* Mobile-specific improvements */
+  @media (max-width: 768px) {
+    input[type="text"], 
+    input[type="password"] {
+      font-size: 16px; /* Prevents zoom on iOS */
+      min-height: 48px;
+    }
+
+    .mobile-modal {
+      @apply m-4 max-h-[85vh] rounded-2xl;
+    }
+  }
+
+  /* Tablet-specific improvements */
+  @media (min-width: 769px) and (max-width: 1024px) {
+    .tablet-grid {
+      @apply grid-cols-2 gap-6;
+    }
+  }
+
+  /* Touch device improvements */
+  @media (hover: none) and (pointer: coarse) {
+    .product-card:hover, 
+    .notification-card:hover {
+      transform: none;
+    }
+    
+    .product-card:active, 
+    .notification-card:active {
+      transform: scale(0.98);
+      transition: transform 0.1s ease;
+    }
+  }
+
+  /* Custom animations */
+  @keyframes fadeIn {
+    from { 
+      opacity: 0; 
+      transform: translate(-50%, -50%) scale(0.9); 
+    }
+    to { 
+      opacity: 1; 
+      transform: translate(-50%, -50%) scale(1); 
+    }
+  }
+
+  .premium-notice {
+    animation: fadeIn 0.3s ease-in-out;
+  }
 }
